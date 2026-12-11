@@ -1,8 +1,8 @@
-<<<<<<< HEAD
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models.Entities;
+using VetKlinik.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,25 +12,33 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
+        options.Password.RequiredLength = 3;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredUniqueChars = 1;
+        options.SignIn.RequireConfirmedAccount = false;
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
-=======
-var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
 
-// Add services to the container.
->>>>>>> 89cccd258dbd004b98ad998260d4dac5af17563c
+builder.Services.AddScoped<IHesapService, HesapService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-<<<<<<< HEAD
 await DbSeeder.MigrateAndSeedAsync(app.Services);
 
-=======
->>>>>>> 89cccd258dbd004b98ad998260d4dac5af17563c
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -42,13 +50,14 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-<<<<<<< HEAD
 app.UseAuthentication();
-=======
->>>>>>> 89cccd258dbd004b98ad998260d4dac5af17563c
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",

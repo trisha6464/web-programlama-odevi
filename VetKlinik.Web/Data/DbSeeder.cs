@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Models.Entities;
 
@@ -8,13 +9,24 @@ public static class DbSeeder
     public static async Task MigrateAndSeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var services = scope.ServiceProvider;
+
+        var context = services.GetRequiredService<AppDbContext>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var configuration = services.GetRequiredService<IConfiguration>();
 
         await context.Database.MigrateAsync();
-        await SeedAsync(context);
+        await SeedDomainAsync(context);
+        await SeedIdentityAsync(context, roleManager, userManager, configuration);
     }
 
     public static async Task SeedAsync(AppDbContext context)
+    {
+        await SeedDomainAsync(context);
+    }
+
+    private static async Task SeedDomainAsync(AppDbContext context)
     {
         if (!await context.Klinikler.AnyAsync())
         {
@@ -129,6 +141,102 @@ public static class DbSeeder
             };
 
             context.Uzmanliklar.AddRange(uzmanliklar);
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedIdentityAsync(
+        AppDbContext context,
+        RoleManager<IdentityRole> roleManager,
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration)
+    {
+        foreach (var rol in Roller.TumRoller)
+        {
+            if (!await roleManager.RoleExistsAsync(rol))
+            {
+                await roleManager.CreateAsync(new IdentityRole(rol));
+            }
+        }
+
+        const string adminEmail = "B241210055@ogr.sakarya.edu.tr";
+        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (adminUser is null)
+        {
+            adminUser = new ApplicationUser
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                AdSoyad = "Sistem Yöneticisi",
+                EmailConfirmed = true
+            };
+
+            var adminSifre = configuration["Seed:AdminSifre"] ?? "sau";
+            var createResult = await userManager.CreateAsync(adminUser, adminSifre);
+            if (createResult.Succeeded)
+            {
+                await userManager.AddToRoleAsync(adminUser, Roller.Admin);
+            }
+        }
+        else if (!await userManager.IsInRoleAsync(adminUser, Roller.Admin))
+        {
+            await userManager.AddToRoleAsync(adminUser, Roller.Admin);
+        }
+
+        var klinik = await context.Klinikler.FirstOrDefaultAsync();
+        if (klinik is null)
+        {
+            return;
+        }
+
+        var demoVeterinerSifre = configuration["Seed:DemoVeterinerSifre"] ?? "vet123";
+        var demoVeterinerler = new[]
+        {
+            (Email: "ahmet.yilmaz@patikavetklinik.com", AdSoyad: "Ahmet Yılmaz", Unvan: "Uzm. Vet. Hek.", Telefon: "0532 100 00 01"),
+            (Email: "zeynep.kaya@patikavetklinik.com", AdSoyad: "Zeynep Kaya", Unvan: "Vet. Hek.", Telefon: "0532 100 00 02")
+        };
+
+        foreach (var demoVet in demoVeterinerler)
+        {
+            var vetUser = await userManager.FindByEmailAsync(demoVet.Email);
+            if (vetUser is null)
+            {
+                vetUser = new ApplicationUser
+                {
+                    UserName = demoVet.Email,
+                    Email = demoVet.Email,
+                    AdSoyad = demoVet.AdSoyad,
+                    Telefon = demoVet.Telefon,
+                    PhoneNumber = demoVet.Telefon,
+                    EmailConfirmed = true
+                };
+
+                var createResult = await userManager.CreateAsync(vetUser, demoVeterinerSifre);
+                if (!createResult.Succeeded)
+                {
+                    continue;
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(vetUser, Roller.Veteriner))
+            {
+                await userManager.AddToRoleAsync(vetUser, Roller.Veteriner);
+            }
+
+            var veterinerKaydiVarMi = await context.Veterinerler
+                .AnyAsync(v => v.ApplicationUserId == vetUser.Id);
+
+            if (!veterinerKaydiVarMi)
+            {
+                context.Veterinerler.Add(new Veteriner
+                {
+                    KlinikId = klinik.Id,
+                    ApplicationUserId = vetUser.Id,
+                    AdSoyad = demoVet.AdSoyad,
+                    Unvan = demoVet.Unvan
+                });
+            }
         }
 
         await context.SaveChangesAsync();

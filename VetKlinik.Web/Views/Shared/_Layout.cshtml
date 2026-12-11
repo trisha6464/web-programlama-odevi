@@ -1,4 +1,7 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -21,17 +24,52 @@
                 <div class="collapse navbar-collapse" id="mainNavbar">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link active" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Hizmetlerimiz</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Randevu Al</a>
-                        </li>
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            @if (User.IsInRole(Roller.Admin))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="Admin" asp-controller="Home" asp-action="Index">Admin Paneli</a>
+                                </li>
+                            }
+                            else if (User.IsInRole(Roller.Veteriner))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                                </li>
+                            }
+                            else if (User.IsInRole(Roller.Uye))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                                </li>
+                            }
+                        }
                     </ul>
-                    <div class="d-flex">
-                        <a class="btn btn-outline-light btn-sm" href="#">Giriş</a>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            var aktifKullanici = await UserManager.GetUserAsync(User);
+                            var gorunenAd = !string.IsNullOrWhiteSpace(aktifKullanici?.AdSoyad)
+                                ? aktifKullanici.AdSoyad
+                                : User.Identity?.Name;
+                            <span class="navbar-text text-white small me-2">
+                                Merhaba, <strong>@gorunenAd</strong>
+                            </span>
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-light btn-sm" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
+                            <a class="btn btn-light btn-sm text-success fw-semibold" asp-area="" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+                        }
                     </div>
                 </div>
             </div>
