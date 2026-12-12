@@ -1,0 +1,48 @@
+<div class="modal fade" id="silOnayModal" tabindex="-1" aria-labelledby="silOnayModalBaslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="silOnayModalBaslik">Silme Onayı</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="silOnayKayitAdi">Bu kaydı</strong> silmek istediğinize emin misiniz?
+                    Bu işlem geri alınamaz.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="silOnayFormu" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var modalEl = document.getElementById("silOnayModal");
+        if (!modalEl) return;
+
+        modalEl.addEventListener("show.bs.modal", function (event) {
+            var button = event.relatedTarget;
+            if (!button) return;
+
+            var url = button.getAttribute("data-sil-url");
+            var ad = button.getAttribute("data-sil-ad") || "Bu kaydı";
+
+            var form = document.getElementById("silOnayFormu");
+            var kayitAdi = document.getElementById("silOnayKayitAdi");
+
+            if (form && url) {
+                form.setAttribute("action", url);
+            }
+            if (kayitAdi) {
+                kayitAdi.textContent = ad;
+            }
+        });
+    });
+</script>

@@ -1,0 +1,124 @@
+@model MusaitlikSayfaViewModel
+@{
+    ViewData["Title"] = "Müsaitlik Saatleri";
+    var gunSecenekleri = GunYardimcisi.HaftaSirasi
+        .Select(g => new SelectListItem { Value = ((int)g).ToString(), Text = GunYardimcisi.TurkceAdi(g) })
+        .ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="h5 mb-0 fw-semibold">@Model.VeterinerAdSoyad - Müsaitlik Saatleri</h3>
+        @if (!string.IsNullOrWhiteSpace(Model.VeterinerUnvan))
+        {
+            <small class="text-muted">@Model.VeterinerUnvan</small>
+        }
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.VeterinerId" class="btn btn-outline-primary btn-sm">Veteriner Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Veteriner Listesi</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white fw-semibold">
+                Yeni Müsaitlik Saati Ekle
+            </div>
+            <div class="card-body">
+                <form asp-action="MusaitlikEkle" method="post" novalidate>
+                    <input type="hidden" asp-for="YeniSaat.VeterinerId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="YeniSaat.Gun" class="form-label"></label>
+                        <select asp-for="YeniSaat.Gun" asp-items="gunSecenekleri" class="form-select"></select>
+                        <span asp-validation-for="YeniSaat.Gun" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YeniSaat.Baslangic" class="form-label"></label>
+                            <input type="time"
+                                   class="form-control"
+                                   name="YeniSaat.Baslangic"
+                                   id="YeniSaat_Baslangic"
+                                   value="@Model.YeniSaat.Baslangic.ToString("HH:mm")"
+                                   required />
+                            <span asp-validation-for="YeniSaat.Baslangic" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YeniSaat.Bitis" class="form-label"></label>
+                            <input type="time"
+                                   class="form-control"
+                                   name="YeniSaat.Bitis"
+                                   id="YeniSaat_Bitis"
+                                   value="@Model.YeniSaat.Bitis.ToString("HH:mm")"
+                                   required />
+                            <span asp-validation-for="YeniSaat.Bitis" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">+ Saat Aralığı Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-light fw-semibold">
+                Tanımlı Müsaitlik Saatleri
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Gün</th>
+                            <th>Başlangıç</th>
+                            <th>Bitiş</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Saatler.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Bu veteriner için henüz müsaitlik saati tanımlanmamış.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var saat in Model.Saatler)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@GunYardimcisi.TurkceAdi(saat.Gun)</td>
+                                    <td>@saat.Baslangic.ToString("HH:mm")</td>
+                                    <td>@saat.Bitis.ToString("HH:mm")</td>
+                                    <td class="text-end">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#silOnayModal"
+                                                data-sil-url="@Url.Action("MusaitlikSil", "Veteriner", new { area = "Admin", id = saat.Id, veterinerId = Model.VeterinerId })"
+                                                data-sil-ad="@($"{GunYardimcisi.TurkceAdi(saat.Gun)} ({saat.Baslangic:HH:mm} - {saat.Bitis:HH:mm})")">
+                                            Sil
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

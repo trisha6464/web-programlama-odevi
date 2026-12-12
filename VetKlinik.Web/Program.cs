@@ -32,6 +32,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<IHesapService, HesapService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IKlinikService, KlinikService>();
+builder.Services.AddScoped<IHizmetService, HizmetService>();
+builder.Services.AddScoped<IUzmanlikService, UzmanlikService>();
+builder.Services.AddScoped<IVeterinerService, VeterinerService>();
 
 builder.Services.AddControllersWithViews();
 
