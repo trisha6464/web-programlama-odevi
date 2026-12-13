@@ -19,3 +19,19 @@ Bu proje, ASP.NET Core MVC (.NET 10) kullanılarak geliştirilen bir **Veteriner
 6. **Derleme Kontrolü:** Her değişiklikten sonra `dotnet build` çalıştırılmalı ve oluşan hatalar düzeltilmelidir.
 7. **Git Kısıtlaması:** **ASLA** `git commit`, `git push` veya `git init` komutu çalıştırılmaz.
 8. **Gizli Bilgiler ve Seed Verisi:** Şifre, token veya gizli anahtarlar koda gömülmez; yalnızca ödevde belirtilen yönetici (Admin) hesabı seed edilir.
+
+## Proje Durumu
+
+### Tamamlanan Aşamalar (Commit 1–5)
+- **Commit 1:** Proje iskeleti, klasör yapısı, Bootstrap 5 layout, `AGENTS.md` ve `README.md` başlığı.
+- **Commit 2:** EF Core veri modeli (SQLite, Code First): `Klinik`, `KlinikCalismaSaati`, `Hizmet`, `Uzmanlik`, `Veteriner`, `VeterinerUzmanlik`, `VeterinerHizmet`, `MusaitlikSaati`, `EvcilHayvan`, `AsiKaydi`, `Randevu` (`RandevuDurum` enum), `ApplicationUser`; seed ve otomatik migration.
+- **Commit 3:** ASP.NET Core Identity entegrasyonu (`Admin`, `Veteriner`, `Uye` rolleri), `Register`/`Login`/`Logout`/`AccessDenied`, Admin seed hesabı ve rol bazlı navbar.
+- **Commit 4:** Admin paneli (`Areas/Admin`): Klinik ve çalışma saatleri, Hizmet, Veteriner (Identity kullanıcısı + uzmanlık + hizmet + müsaitlik) ve Uzmanlık CRUD ile Admin dashboard.
+- **Commit 5:** Üye ve Admin için Evcil Hayvan (`EvcilHayvan`) ve Aşı Kaydı (`AsiKaydi`) CRUD işlemleri; JPG/PNG (maks. 2 MB) uzantı + içerik (magic-bytes) kontrollü ve GUID adlandırmalı fotoğraf yükleme/temizleme (`wwwroot/uploads/pets`); servis katmanında sahiplik doğrulaması (başkasının kaydında `404`); hayvan detayında yaklaşan (30 gün içi) ve süresi geçmiş aşı dozlarının Bootstrap badge ile vurgulanması.
+
+### Sıradaki İşler
+- **Commit 6:** Randevu sistemi (üye randevu alma, hizmet süresine göre çakışma ve müsaitlik kontrolü, `Veteriner` / `Admin` onay ve ret akışları).
+- **Commit 7:** REST API controller'ları (DTO tabanlı yanıtlar, LINQ filtreleme ve doğru HTTP durum kodları).
+- **Commit 8:** MCP sunucusu (`ModelContextProtocol.AspNetCore`) araçlarının `Services` katmanı üzerinden bağlanması.
+- **Commit 9:** Doğrulama (validation), güvenlik kontrolleri ve arayüz/kod cilası.
+- **Commit 10:** `README.md` dokümantasyonunun tamamlanması.

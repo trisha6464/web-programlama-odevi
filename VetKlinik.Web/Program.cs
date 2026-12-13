@@ -37,6 +37,8 @@ builder.Services.AddScoped<IKlinikService, KlinikService>();
 builder.Services.AddScoped<IHizmetService, HizmetService>();
 builder.Services.AddScoped<IUzmanlikService, UzmanlikService>();
 builder.Services.AddScoped<IVeterinerService, VeterinerService>();
+builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
+builder.Services.AddScoped<IAsiKaydiService, AsiKaydiService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -53,6 +55,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();

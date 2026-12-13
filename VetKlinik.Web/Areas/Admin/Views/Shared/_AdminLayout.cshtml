@@ -32,6 +32,10 @@
             <a class="nav-link @(aktifController == "Uzmanlik" ? "active bg-success" : "text-dark")"
                asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index">Uzmanlıklar</a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link @(aktifController == "EvcilHayvan" || aktifController == "AsiKaydi" ? "active bg-success" : "text-dark")"
+               asp-area="Admin" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a>
+        </li>
     </ul>
 </div>
 

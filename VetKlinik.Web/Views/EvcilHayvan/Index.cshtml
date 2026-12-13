@@ -1,0 +1,99 @@
+@model List<EvcilHayvanListeItemViewModel>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 mb-0 fw-bold text-success">Evcil Hayvanlarım</h2>
+        <small class="text-muted">Kayıtlı dostlarınızı ve aşı durumlarını buradan yönetebilirsiniz.</small>
+    </div>
+    <a asp-action="Create" class="btn btn-success">+ Yeni Evcil Hayvan Ekle</a>
+</div>
+
+@if (TempData["Basari"] is string basariMesaji)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @basariMesaji
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (TempData["Hata"] is string hataMesaji)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @hataMesaji
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-3">Henüz kayıtlı evcil hayvanınız bulunmamaktadır.</p>
+            <a asp-action="Create" class="btn btn-success">İlk Evcil Hayvanını Ekle</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    @if (!string.IsNullOrWhiteSpace(item.FotoYolu))
+                    {
+                        <img src="@item.FotoYolu" alt="@item.Ad" class="card-img-top object-fit-cover" style="height: 200px;" />
+                    }
+                    else
+                    {
+                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 200px;">
+                            <span>Fotoğraf Yok</span>
+                        </div>
+                    }
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h3 class="h5 card-title mb-0 fw-bold text-success">@item.Ad</h3>
+                            <span class="badge bg-success-subtle text-success-emphasis">@item.Tur</span>
+                        </div>
+
+                        <ul class="list-unstyled small text-muted mb-3">
+                            <li><strong>Irk:</strong> @(string.IsNullOrWhiteSpace(item.Irk) ? "Belirtilmedi" : item.Irk)</li>
+                            <li><strong>Doğum Tarihi:</strong> @(item.DogumTarihi.HasValue ? item.DogumTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</li>
+                            <li><strong>Kilo:</strong> @(item.Kilo.HasValue ? $"{item.Kilo.Value:N2} kg" : "Belirtilmedi")</li>
+                        </ul>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <span class="badge bg-secondary">@item.AsiSayisi Aşı Kaydı</span>
+                            @if (item.GecmisAsiSayisi > 0)
+                            {
+                                <span class="badge bg-danger">@item.GecmisAsiSayisi Gecikmiş Doz</span>
+                            }
+                            @if (item.YaklasanAsiSayisi > 0)
+                            {
+                                <span class="badge bg-warning text-dark">@item.YaklasanAsiSayisi Yaklaşan Doz</span>
+                            }
+                        </div>
+
+                        <div class="mt-auto d-flex flex-wrap gap-2">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-success flex-grow-1">Detay &amp; Aşılar</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#silOnayModal"
+                                    data-sil-url="@Url.Action("Delete", "EvcilHayvan", new { id = item.Id })"
+                                    data-sil-ad="@item.Ad">
+                                Sil
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<partial name="_SilOnayModali" />
