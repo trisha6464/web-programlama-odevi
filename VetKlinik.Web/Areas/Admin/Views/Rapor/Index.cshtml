@@ -1,0 +1,159 @@
+@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="h5 mb-0 fw-semibold">Hizmet Bazlı Ciro ve Randevu Raporu</h3>
+        <small class="text-muted">Onaylanmış ve tamamlanmış randevular üzerinden hizmetlere göre ciro dağılımı (REST API üzerinden anlık hesaplanır).</small>
+    </div>
+    <a href="/scalar/v1" target="_blank" class="btn btn-outline-secondary btn-sm">API Dokümantasyonu (Scalar)</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form id="ciroFiltreForm" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="baslangicTarih" class="form-label small text-muted mb-1">Başlangıç Tarihi</label>
+                <input type="date" id="baslangicTarih" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label for="bitisTarih" class="form-label small text-muted mb-1">Bitiş Tarihi</label>
+                <input type="date" id="bitisTarih" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-sm" id="raporGetirBtn">Raporu Getir</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="raporTemizleBtn">Tüm Zamanlar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="raporHataAlert" class="alert alert-danger d-none" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Toplam Randevu</div>
+                <div class="display-6 fw-bold text-success mt-1" id="toplamRandevuDeger">-</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-primary border-4">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold">Toplam Ciro</div>
+                <div class="display-6 fw-bold text-primary mt-1" id="toplamCiroDeger">-</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet</th>
+                    <th class="text-center">Toplam Randevu</th>
+                    <th class="text-center">Tamamlanan</th>
+                    <th class="text-center">Onaylı</th>
+                    <th class="text-end">Toplam Ciro</th>
+                </tr>
+            </thead>
+            <tbody id="ciroTabloBody">
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Veriler yükleniyor...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var $form = $("#ciroFiltreForm");
+            var $baslangic = $("#baslangicTarih");
+            var $bitis = $("#bitisTarih");
+            var $tbody = $("#ciroTabloBody");
+            var $hata = $("#raporHataAlert");
+            var $toplamRandevu = $("#toplamRandevuDeger");
+            var $toplamCiro = $("#toplamCiroDeger");
+
+            var paraFormat = new Intl.NumberFormat("tr-TR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            function ciroRaporunuYukle() {
+                $hata.addClass("d-none").text("");
+                $tbody.html('<tr><td colspan="5" class="text-center text-muted py-4">Veriler yükleniyor...</td></tr>');
+
+                var params = new URLSearchParams();
+                if ($baslangic.val()) {
+                    params.append("baslangic", $baslangic.val());
+                }
+                if ($bitis.val()) {
+                    params.append("bitis", $bitis.val());
+                }
+
+                var query = params.toString();
+                var url = "/api/raporlar/hizmet-ciro" + (query ? ("?" + query) : "");
+
+                fetch(url, {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                })
+                .then(async function (response) {
+                    var data = await response.json().catch(function () { return {}; });
+                    if (!response.ok) {
+                        throw new Error(data.mesaj || ("Rapor alınamadı (HTTP " + response.status + ")."));
+                    }
+                    return data;
+                })
+                .then(function (data) {
+                    $toplamRandevu.text(data.toplamRandevu ?? 0);
+                    $toplamCiro.text(paraFormat.format(data.toplamCiro ?? 0) + " ₺");
+
+                    $tbody.empty();
+                    if (!data.hizmetler || data.hizmetler.length === 0) {
+                        $tbody.html('<tr><td colspan="5" class="text-center text-muted py-4">Seçilen tarih aralığında onaylı veya tamamlanmış randevu bulunmamaktadır.</td></tr>');
+                        return;
+                    }
+
+                    $.each(data.hizmetler, function (_, item) {
+                        var $tr = $("<tr>");
+                        $tr.append($("<td>").addClass("fw-semibold").text(item.hizmetAd));
+                        $tr.append($("<td>").addClass("text-center").text(item.randevuSayisi));
+                        $tr.append($("<td>").addClass("text-center").html('<span class="badge bg-success">' + item.tamamlananSayisi + "</span>"));
+                        $tr.append($("<td>").addClass("text-center").html('<span class="badge bg-primary">' + item.onayliSayisi + "</span>"));
+                        $tr.append($("<td>").addClass("text-end fw-semibold").text(paraFormat.format(item.toplamCiro ?? 0) + " ₺"));
+                        $tbody.append($tr);
+                    });
+                })
+                .catch(function (err) {
+                    $toplamRandevu.text("-");
+                    $toplamCiro.text("-");
+                    $hata.removeClass("d-none").text(err.message || "Rapor yüklenirken bir hata oluştu.");
+                    $tbody.html('<tr><td colspan="5" class="text-center text-danger py-4">Rapor yüklenemedi.</td></tr>');
+                });
+            }
+
+            $form.on("submit", function (e) {
+                e.preventDefault();
+                ciroRaporunuYukle();
+            });
+
+            $("#raporTemizleBtn").on("click", function () {
+                $baslangic.val("");
+                $bitis.val("");
+                ciroRaporunuYukle();
+            });
+
+            ciroRaporunuYukle();
+        });
+    </script>
+}

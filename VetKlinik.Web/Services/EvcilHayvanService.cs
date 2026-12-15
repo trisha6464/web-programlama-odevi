@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Models.ViewModels;
 using VetKlinik.Web.Models.ViewModels.Admin;
@@ -23,6 +24,11 @@ public interface IEvcilHayvanService
     Task<ServisSonucu<int>> AdminOlusturAsync(AdminEvcilHayvanFormViewModel model);
     Task<ServisSonucu> AdminGuncelleAsync(AdminEvcilHayvanFormViewModel model);
     Task<ServisSonucu> AdminSilAsync(int id);
+
+    Task<List<VeterinerHastaListeItemViewModel>> VeterinerHastalariniGetirAsync(string vetUserId);
+    Task<EvcilHayvanDetayViewModel?> VeterinerHastaDetayGetirAsync(int evcilHayvanId, string vetUserId);
+
+    Task<ServisSonucu<HayvanAsiGecmisiYanitDto>> ApiAsiGecmisiGetirAsync(int evcilHayvanId, string userId, bool adminMi);
 }
 
 public class EvcilHayvanService : IEvcilHayvanService
@@ -335,6 +341,169 @@ public class EvcilHayvanService : IEvcilHayvanService
         }
 
         return await HayvanSilInternalAsync(hayvan);
+    }
+
+    public async Task<List<VeterinerHastaListeItemViewModel>> VeterinerHastalariniGetirAsync(string vetUserId)
+    {
+        if (string.IsNullOrWhiteSpace(vetUserId))
+        {
+            return new List<VeterinerHastaListeItemViewModel>();
+        }
+
+        var bugun = DateTime.Today;
+        var yaklasmaSiniri = bugun.AddDays(30);
+
+        return await _context.EvcilHayvanlar
+            .Include(e => e.Sahip)
+            .Where(e => e.Randevular.Any(r =>
+                r.Veteriner != null
+                && r.Veteriner.ApplicationUserId == vetUserId
+                && r.Durum != RandevuDurum.IptalEdildi
+                && r.Durum != RandevuDurum.Reddedildi))
+            .OrderBy(e => e.Ad)
+            .Select(e => new VeterinerHastaListeItemViewModel
+            {
+                Id = e.Id,
+                Ad = e.Ad,
+                Tur = e.Tur,
+                Irk = e.Irk,
+                DogumTarihi = e.DogumTarihi,
+                Kilo = e.Kilo,
+                FotoYolu = e.FotoYolu,
+                SahipAdSoyad = e.Sahip != null ? e.Sahip.AdSoyad : string.Empty,
+                SahipTelefon = e.Sahip != null ? e.Sahip.Telefon : null,
+                AsiSayisi = e.AsiKayitlari.Count,
+                GecmisAsiSayisi = e.AsiKayitlari.Count(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi.Value.Date < bugun),
+                YaklasanAsiSayisi = e.AsiKayitlari.Count(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi.Value.Date >= bugun && a.SonrakiDozTarihi.Value.Date <= yaklasmaSiniri),
+                RandevuSayisi = e.Randevular.Count(r =>
+                    r.Veteriner != null
+                    && r.Veteriner.ApplicationUserId == vetUserId
+                    && r.Durum != RandevuDurum.IptalEdildi
+                    && r.Durum != RandevuDurum.Reddedildi)
+            })
+            .ToListAsync();
+    }
+
+    public async Task<EvcilHayvanDetayViewModel?> VeterinerHastaDetayGetirAsync(int evcilHayvanId, string vetUserId)
+    {
+        if (string.IsNullOrWhiteSpace(vetUserId))
+        {
+            return null;
+        }
+
+        var hayvan = await _context.EvcilHayvanlar
+            .Include(e => e.Sahip)
+            .Include(e => e.AsiKayitlari)
+            .FirstOrDefaultAsync(e => e.Id == evcilHayvanId
+                && e.Randevular.Any(r =>
+                    r.Veteriner != null
+                    && r.Veteriner.ApplicationUserId == vetUserId
+                    && r.Durum != RandevuDurum.IptalEdildi
+                    && r.Durum != RandevuDurum.Reddedildi));
+
+        if (hayvan is null)
+        {
+            return null;
+        }
+
+        return new EvcilHayvanDetayViewModel
+        {
+            Id = hayvan.Id,
+            Ad = hayvan.Ad,
+            Tur = hayvan.Tur,
+            Irk = hayvan.Irk,
+            DogumTarihi = hayvan.DogumTarihi,
+            Kilo = hayvan.Kilo,
+            FotoYolu = hayvan.FotoYolu,
+            SahipAdSoyad = hayvan.Sahip?.AdSoyad ?? string.Empty,
+            Asilar = AsiKaydiService.AsilariHaritala(hayvan.AsiKayitlari)
+        };
+    }
+
+    public async Task<ServisSonucu<HayvanAsiGecmisiYanitDto>> ApiAsiGecmisiGetirAsync(int evcilHayvanId, string userId, bool adminMi)
+    {
+        var hayvan = await _context.EvcilHayvanlar
+            .Where(e => e.Id == evcilHayvanId)
+            .Select(e => new
+            {
+                e.Id,
+                e.SahipId,
+                e.Ad,
+                e.Tur,
+                e.Irk,
+                SahipAdSoyad = e.Sahip != null ? e.Sahip.AdSoyad : string.Empty,
+                Asilar = e.AsiKayitlari
+                    .OrderByDescending(a => a.YapildigiTarih)
+                    .ThenByDescending(a => a.Id)
+                    .Select(a => new
+                    {
+                        a.Id,
+                        a.AsiAdi,
+                        a.YapildigiTarih,
+                        a.SonrakiDozTarihi
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        if (hayvan is null)
+        {
+            return ServisSonucu<HayvanAsiGecmisiYanitDto>.BulunamadiHatasi("Evcil hayvan bulunamadı.");
+        }
+
+        if (!adminMi && hayvan.SahipId != userId)
+        {
+            return ServisSonucu<HayvanAsiGecmisiYanitDto>.YetkisizHatasi("Bu evcil hayvanın aşı geçmişine erişim yetkiniz bulunmamaktadır.");
+        }
+
+        var bugun = DateTime.Today;
+        var yaklasmaSiniri = bugun.AddDays(30);
+
+        var tumAsilar = hayvan.Asilar.Select(a =>
+        {
+            string durum;
+            int? kalanGun = null;
+
+            if (a.SonrakiDozTarihi.HasValue)
+            {
+                var dozTarihi = a.SonrakiDozTarihi.Value.Date;
+                kalanGun = (dozTarihi - bugun).Days;
+
+                durum = dozTarihi < bugun
+                    ? "Süresi Geçmiş"
+                    : dozTarihi <= yaklasmaSiniri
+                        ? "Yaklaşıyor"
+                        : "Planlandı";
+            }
+            else
+            {
+                durum = "Sonraki Doz Yok";
+            }
+
+            return new AsiGecmisiKayitDto
+            {
+                Id = a.Id,
+                AsiAdi = a.AsiAdi,
+                YapildigiTarih = a.YapildigiTarih,
+                SonrakiDozTarihi = a.SonrakiDozTarihi,
+                Durum = durum,
+                KalanGun = kalanGun
+            };
+        }).ToList();
+
+        var dto = new HayvanAsiGecmisiYanitDto
+        {
+            EvcilHayvanId = hayvan.Id,
+            EvcilHayvanAd = hayvan.Ad,
+            Tur = hayvan.Tur,
+            Irk = hayvan.Irk,
+            SahipAdSoyad = hayvan.SahipAdSoyad,
+            GecmisAsilar = tumAsilar.Where(a => a.Durum == "Süresi Geçmiş").ToList(),
+            YaklasanAsilar = tumAsilar.Where(a => a.Durum == "Yaklaşıyor").ToList(),
+            TumAsilar = tumAsilar
+        };
+
+        return ServisSonucu<HayvanAsiGecmisiYanitDto>.Basari(dto);
     }
 
     private async Task<List<SahipSecimViewModel>> SahipSecenekleriniGetirAsync(string? zorunluSahipId)

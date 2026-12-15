@@ -36,6 +36,14 @@
             <a class="nav-link @(aktifController == "EvcilHayvan" || aktifController == "AsiKaydi" ? "active bg-success" : "text-dark")"
                asp-area="Admin" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link @(aktifController == "Randevu" ? "active bg-success" : "text-dark")"
+               asp-area="Admin" asp-controller="Randevu" asp-action="Index">Randevular</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(aktifController == "Rapor" ? "active bg-success" : "text-dark")"
+               asp-area="Admin" asp-controller="Rapor" asp-action="Index">Raporlar</a>
+        </li>
     </ul>
 </div>
 

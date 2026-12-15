@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Models.ViewModels.Admin;
 
@@ -19,6 +20,9 @@ public interface IVeterinerService
     Task<MusaitlikSayfaViewModel?> MusaitlikSayfasiGetirAsync(int veterinerId);
     Task<ServisSonucu> MusaitlikEkleAsync(MusaitlikEkleViewModel model);
     Task<ServisSonucu> MusaitlikSilAsync(int musaitlikId, int veterinerId);
+
+    Task<List<VeterinerOzetDto>> ApiTumunuGetirAsync(string? uzmanlik = null);
+    Task<VeterinerDetayDto?> ApiDetayGetirAsync(int id);
 }
 
 public class VeterinerService : IVeterinerService
@@ -400,6 +404,103 @@ public class VeterinerService : IVeterinerService
         _context.MusaitlikSaatleri.Remove(kayit);
         await _context.SaveChangesAsync();
         return ServisSonucu.Basari("Müsaitlik saati silindi.");
+    }
+
+    public async Task<List<VeterinerOzetDto>> ApiTumunuGetirAsync(string? uzmanlik = null)
+    {
+        var query = _context.Veterinerler.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(uzmanlik))
+        {
+            var filtre = uzmanlik.Trim().ToLower();
+            query = query.Where(v => v.VeterinerUzmanliklar.Any(vu =>
+                vu.Uzmanlik != null && vu.Uzmanlik.Ad.ToLower().Contains(filtre)));
+        }
+
+        return await query
+            .OrderBy(v => v.AdSoyad)
+            .Select(v => new VeterinerOzetDto
+            {
+                Id = v.Id,
+                AdSoyad = v.AdSoyad,
+                Unvan = v.Unvan,
+                KlinikAdi = v.Klinik != null ? v.Klinik.Ad : string.Empty,
+                Uzmanliklar = v.VeterinerUzmanliklar
+                    .Where(vu => vu.Uzmanlik != null)
+                    .Select(vu => vu.Uzmanlik!.Ad)
+                    .OrderBy(a => a)
+                    .ToList(),
+                Hizmetler = v.VeterinerHizmetler
+                    .Where(vh => vh.Hizmet != null && vh.Hizmet.Aktif)
+                    .Select(vh => vh.Hizmet!.Ad)
+                    .OrderBy(a => a)
+                    .ToList()
+            })
+            .ToListAsync();
+    }
+
+    public async Task<VeterinerDetayDto?> ApiDetayGetirAsync(int id)
+    {
+        var ham = await _context.Veterinerler
+            .Where(v => v.Id == id)
+            .Select(v => new
+            {
+                v.Id,
+                v.AdSoyad,
+                v.Unvan,
+                Eposta = v.ApplicationUser != null ? v.ApplicationUser.Email : null,
+                Telefon = v.ApplicationUser != null ? v.ApplicationUser.Telefon : null,
+                KlinikAdi = v.Klinik != null ? v.Klinik.Ad : string.Empty,
+                KlinikAdres = v.Klinik != null ? v.Klinik.Adres : string.Empty,
+                Uzmanliklar = v.VeterinerUzmanliklar
+                    .Where(vu => vu.Uzmanlik != null)
+                    .Select(vu => vu.Uzmanlik!.Ad)
+                    .OrderBy(a => a)
+                    .ToList(),
+                Hizmetler = v.VeterinerHizmetler
+                    .Where(vh => vh.Hizmet != null && vh.Hizmet.Aktif)
+                    .Select(vh => new VeterinerHizmetBilgiDto
+                    {
+                        Id = vh.Hizmet!.Id,
+                        Ad = vh.Hizmet.Ad,
+                        SureDakika = vh.Hizmet.SureDakika,
+                        Ucret = vh.Hizmet.Ucret
+                    })
+                    .OrderBy(h => h.Ad)
+                    .ToList(),
+                Musaitlikler = v.MusaitlikSaatleri
+                    .Select(m => new { m.Gun, m.Baslangic, m.Bitis })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        if (ham is null)
+        {
+            return null;
+        }
+
+        return new VeterinerDetayDto
+        {
+            Id = ham.Id,
+            AdSoyad = ham.AdSoyad,
+            Unvan = ham.Unvan,
+            Eposta = ham.Eposta,
+            Telefon = ham.Telefon,
+            KlinikAdi = ham.KlinikAdi,
+            KlinikAdres = ham.KlinikAdres ?? string.Empty,
+            Uzmanliklar = ham.Uzmanliklar,
+            Hizmetler = ham.Hizmetler,
+            MusaitlikSaatleri = ham.Musaitlikler
+                .OrderBy(m => GunYardimcisi.HaftaSiraNo(m.Gun))
+                .ThenBy(m => m.Baslangic)
+                .Select(m => new MusaitlikSaatiDto
+                {
+                    Gun = GunYardimcisi.TurkceAdi(m.Gun),
+                    Baslangic = m.Baslangic,
+                    Bitis = m.Bitis
+                })
+                .ToList()
+        };
     }
 
     private async Task<(List<SecimOgesiViewModel> Klinikler, List<SecimOgesiViewModel> Uzmanliklar, List<SecimOgesiViewModel> Hizmetler)> SecenekleriGetirAsync()

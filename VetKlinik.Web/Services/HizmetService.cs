@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Models.ViewModels.Admin;
 
@@ -12,6 +13,7 @@ public interface IHizmetService
     Task<ServisSonucu> OlusturAsync(HizmetFormViewModel model);
     Task<ServisSonucu> GuncelleAsync(HizmetFormViewModel model);
     Task<ServisSonucu> SilAsync(int id);
+    Task<List<HizmetDto>> ApiAktifHizmetleriGetirAsync();
 }
 
 public class HizmetService : IHizmetService
@@ -135,5 +137,21 @@ public class HizmetService : IHizmetService
         _context.Hizmetler.Remove(hizmet);
         await _context.SaveChangesAsync();
         return ServisSonucu.Basari("Hizmet silindi.");
+    }
+
+    public async Task<List<HizmetDto>> ApiAktifHizmetleriGetirAsync()
+    {
+        return await _context.Hizmetler
+            .Where(h => h.Aktif)
+            .OrderBy(h => h.Ad)
+            .Select(h => new HizmetDto
+            {
+                Id = h.Id,
+                Ad = h.Ad,
+                SureDakika = h.SureDakika,
+                Ucret = h.Ucret,
+                Aciklama = h.Aciklama
+            })
+            .ToListAsync();
     }
 }

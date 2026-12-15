@@ -1,0 +1,83 @@
+@baseUrl = https://localhost:7079
+# HTTP profili kullanıyorsanız: @baseUrl = http://localhost:5296
+@tarih = 2026-12-15
+
+### 1. OpenAPI ve Scalar Dokümantasyonu
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json
+
+### Scalar UI (Tarayıcıdan açınız)
+# {{baseUrl}}/scalar/v1
+
+### 2. Tüm Veterinerleri Listele (Anonim - 200 OK)
+GET {{baseUrl}}/api/veterinerler
+Accept: application/json
+
+### 3. Uzmanlığa Göre Veteriner Filtrele (200 OK)
+GET {{baseUrl}}/api/veterinerler?uzmanlik=Cerrahi
+Accept: application/json
+
+### 4. Veteriner Detayı (200 OK / 404 Not Found)
+GET {{baseUrl}}/api/veterinerler/1
+Accept: application/json
+
+### Var Olmayan Veteriner (404 Not Found)
+GET {{baseUrl}}/api/veterinerler/9999
+Accept: application/json
+
+### 5. Aktif Hizmetleri Listele (Anonim - 200 OK)
+GET {{baseUrl}}/api/hizmetler
+Accept: application/json
+
+### 6. Uygun Randevu Saatlerini Sorgula (Anonim - 200 OK)
+GET {{baseUrl}}/api/randevular/uygun-saatler?hizmetId=1&tarih={{tarih}}
+Accept: application/json
+
+### Belirli Veteriner İçin Uygun Saatler (200 OK)
+GET {{baseUrl}}/api/randevular/uygun-saatler?hizmetId=1&tarih={{tarih}}&veterinerId=1
+Accept: application/json
+
+### Geçmiş Tarih Sorgusu (400 Bad Request)
+GET {{baseUrl}}/api/randevular/uygun-saatler?hizmetId=1&tarih=2020-01-01
+Accept: application/json
+
+### 7. Yetkisiz Aşı Geçmişi İsteği (Oturum Açmadan - 401 Unauthorized)
+GET {{baseUrl}}/api/hayvanlar/1/asi-gecmisi
+Accept: application/json
+
+### 8. Yetkisiz Randevu Oluşturma İsteği (Oturum Açmadan - 401 Unauthorized)
+POST {{baseUrl}}/api/randevular
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "tarih": "{{tarih}}",
+  "saat": "10:00"
+}
+
+### 9. Hayvan Aşı Geçmişi (Üye veya Admin Cookie ile - 200 OK / 403 Forbidden / 404 Not Found)
+# Not: Tarayıcıda veya HTTP istemcisinde giriş yaptıktan sonra oturum cookie'si ile çağırınız.
+GET {{baseUrl}}/api/hayvanlar/1/asi-gecmisi
+Accept: application/json
+
+### 10. Yeni Randevu Oluştur (Üye Cookie ile - 201 Created / 400 Bad Request / 409 Conflict)
+POST {{baseUrl}}/api/randevular
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "tarih": "{{tarih}}",
+  "saat": "10:00"
+}
+
+### 11. Hizmet Bazlı Ciro Raporu (Yalnızca Admin Cookie ile - 200 OK / 401 / 403)
+GET {{baseUrl}}/api/raporlar/hizmet-ciro?baslangic=2026-01-01&bitis=2026-12-31
+Accept: application/json
+
+### Hatalı Tarih Aralığı İle Ciro Raporu (400 Bad Request)
+GET {{baseUrl}}/api/raporlar/hizmet-ciro?baslangic=2026-12-31&bitis=2026-01-01
+Accept: application/json
