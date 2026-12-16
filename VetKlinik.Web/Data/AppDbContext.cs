@@ -26,6 +26,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(u => u.McpAnahtarHash).HasMaxLength(128);
+            entity.HasIndex(u => u.McpAnahtarHash);
+        });
+
         builder.Entity<KlinikCalismaSaati>(entity =>
         {
             entity.HasOne(x => x.Klinik)

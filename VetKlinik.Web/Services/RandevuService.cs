@@ -34,15 +34,18 @@ public interface IRandevuService
 
     Task<ServisSonucu<UygunSaatlerYanitDto>> ApiUygunSaatleriGetirAsync(int hizmetId, DateTime tarih, int? veterinerId = null);
     Task<ServisSonucu<RandevuOlusturYanitDto>> ApiOlusturAsync(string userId, RandevuOlusturIstekDto dto);
+    Task<ServisSonucu<RandevuOlusturYanitDto>> McpOlusturAsync(string userId, string hayvanAdi, int hizmetId, int veterinerId, string baslangicZamani);
 }
 
 public class RandevuService : IRandevuService
 {
     private readonly AppDbContext _context;
+    private readonly IEvcilHayvanService _evcilHayvanService;
 
-    public RandevuService(AppDbContext context)
+    public RandevuService(AppDbContext context, IEvcilHayvanService evcilHayvanService)
     {
         _context = context;
+        _evcilHayvanService = evcilHayvanService;
     }
 
     public async Task<UygunSaatlerSonucuViewModel> UygunSaatleriGetirAsync(int hizmetId, DateTime tarih, int? veterinerId = null)
@@ -364,20 +367,78 @@ public class RandevuService : IRandevuService
         }
 
         var randevu = sonuc.Veri!;
-        return ServisSonucu<RandevuOlusturYanitDto>.Basari(new RandevuOlusturYanitDto
-        {
-            Id = randevu.Id,
-            EvcilHayvanId = randevu.EvcilHayvanId,
-            HizmetId = randevu.HizmetId,
-            VeterinerId = randevu.VeterinerId,
-            BaslangicZamani = randevu.BaslangicZamani,
-            BitisZamani = randevu.BitisZamani,
-            SureDakika = randevu.SureDakika,
-            Ucret = randevu.Ucret,
-            Durum = randevu.Durum.ToString(),
-            Mesaj = "Randevu talebiniz oluşturuldu."
-        });
+        return ServisSonucu<RandevuOlusturYanitDto>.Basari(RandevuYanitDtoOlustur(randevu));
     }
+
+    public async Task<ServisSonucu<RandevuOlusturYanitDto>> McpOlusturAsync(
+        string userId,
+        string hayvanAdi,
+        int hizmetId,
+        int veterinerId,
+        string baslangicZamani)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ServisSonucu<RandevuOlusturYanitDto>.YetkisizHatasi("Kullanıcı kimliği doğrulanamadı.");
+        }
+
+        var hayvanSonucu = await _evcilHayvanService.SahibinHayvanIdisiniAdaGoreBulAsync(hayvanAdi, userId);
+        if (!hayvanSonucu.Basarili)
+        {
+            return new ServisSonucu<RandevuOlusturYanitDto>(
+                false,
+                null,
+                hayvanSonucu.Mesaj,
+                Bulunamadi: hayvanSonucu.Bulunamadi,
+                Yetkisiz: hayvanSonucu.Yetkisiz);
+        }
+
+        if (!BaslangicZamaniAyristir(baslangicZamani, out var parsedBaslangic))
+        {
+            return ServisSonucu<RandevuOlusturYanitDto>.Hata("Geçersiz tarih/saat formatı. Örnek: 2026-12-15 10:30");
+        }
+
+        var sonuc = await RandevuOlusturInternalAsync(userId, hayvanSonucu.Veri, hizmetId, veterinerId, parsedBaslangic);
+        if (!sonuc.Basarili)
+        {
+            return new ServisSonucu<RandevuOlusturYanitDto>(
+                false,
+                null,
+                sonuc.Mesaj,
+                Bulunamadi: sonuc.Bulunamadi,
+                Cakisma: sonuc.Cakisma,
+                Yetkisiz: sonuc.Yetkisiz);
+        }
+
+        return ServisSonucu<RandevuOlusturYanitDto>.Basari(RandevuYanitDtoOlustur(sonuc.Veri!));
+    }
+
+    private static bool BaslangicZamaniAyristir(string? deger, out DateTime sonuc)
+    {
+        if (string.IsNullOrWhiteSpace(deger))
+        {
+            sonuc = default;
+            return false;
+        }
+
+        var metin = deger.Trim();
+        return DateTime.TryParse(metin, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out sonuc)
+            || DateTime.TryParse(metin, CultureInfo.GetCultureInfo("tr-TR"), DateTimeStyles.AssumeLocal, out sonuc);
+    }
+
+    private static RandevuOlusturYanitDto RandevuYanitDtoOlustur(Randevu randevu) => new()
+    {
+        Id = randevu.Id,
+        EvcilHayvanId = randevu.EvcilHayvanId,
+        HizmetId = randevu.HizmetId,
+        VeterinerId = randevu.VeterinerId,
+        BaslangicZamani = randevu.BaslangicZamani,
+        BitisZamani = randevu.BitisZamani,
+        SureDakika = randevu.SureDakika,
+        Ucret = randevu.Ucret,
+        Durum = randevu.Durum.ToString(),
+        Mesaj = "Randevu talebiniz oluşturuldu."
+    };
 
     private async Task<ServisSonucu<Randevu>> RandevuOlusturInternalAsync(
         string userId,

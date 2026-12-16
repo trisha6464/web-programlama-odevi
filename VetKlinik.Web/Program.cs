@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Mcp;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Services;
 
@@ -54,6 +56,13 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBearerAuthenticationHandler>(
+        McpBearerAuthenticationHandler.SchemeName,
+        _ => { });
+
+builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddScoped<IHesapService, HesapService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IKlinikService, KlinikService>();
@@ -67,6 +76,10 @@ builder.Services.AddScoped<IRaporService, RaporService>();
 
 builder.Services.AddOpenApi();
 builder.Services.AddControllersWithViews();
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetMcpTools>();
 
 var app = builder.Build();
 
@@ -90,6 +103,11 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapOpenApi();
 app.MapScalarApiReference();
+app.MapMcp("/mcp").RequireAuthorization(policy =>
+{
+    policy.AddAuthenticationSchemes(McpBearerAuthenticationHandler.SchemeName);
+    policy.RequireAuthenticatedUser();
+});
 
 app.MapControllerRoute(
     name: "areas",

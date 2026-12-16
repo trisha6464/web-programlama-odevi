@@ -29,6 +29,8 @@ public interface IEvcilHayvanService
     Task<EvcilHayvanDetayViewModel?> VeterinerHastaDetayGetirAsync(int evcilHayvanId, string vetUserId);
 
     Task<ServisSonucu<HayvanAsiGecmisiYanitDto>> ApiAsiGecmisiGetirAsync(int evcilHayvanId, string userId, bool adminMi);
+    Task<ServisSonucu<int>> SahibinHayvanIdisiniAdaGoreBulAsync(string hayvanAdi, string userId);
+    Task<ServisSonucu<HayvanAsiGecmisiYanitDto>> AdaGoreAsiTakvimiGetirAsync(string hayvanAdi, string userId);
 }
 
 public class EvcilHayvanService : IEvcilHayvanService
@@ -504,6 +506,67 @@ public class EvcilHayvanService : IEvcilHayvanService
         };
 
         return ServisSonucu<HayvanAsiGecmisiYanitDto>.Basari(dto);
+    }
+
+    public async Task<ServisSonucu<int>> SahibinHayvanIdisiniAdaGoreBulAsync(string hayvanAdi, string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ServisSonucu<int>.YetkisizHatasi("Kullanıcı kimliği doğrulanamadı.");
+        }
+
+        if (string.IsNullOrWhiteSpace(hayvanAdi))
+        {
+            return ServisSonucu<int>.Hata("Evcil hayvan adı boş bırakılamaz.");
+        }
+
+        var aranan = hayvanAdi.Trim().ToLower();
+        var kullaniciHayvanlari = await _context.EvcilHayvanlar
+            .Where(e => e.SahipId == userId)
+            .Select(e => new { e.Id, e.Ad })
+            .ToListAsync();
+
+        var tamEslesme = kullaniciHayvanlari
+            .Where(e => e.Ad.Trim().ToLower() == aranan)
+            .ToList();
+
+        if (tamEslesme.Count == 1)
+        {
+            return ServisSonucu<int>.Basari(tamEslesme[0].Id);
+        }
+
+        var kismiEslesme = kullaniciHayvanlari
+            .Where(e => e.Ad.ToLower().Contains(aranan))
+            .ToList();
+
+        if (kismiEslesme.Count == 1)
+        {
+            return ServisSonucu<int>.Basari(kismiEslesme[0].Id);
+        }
+
+        if (kismiEslesme.Count > 1)
+        {
+            var adlar = string.Join(", ", kismiEslesme.Select(x => x.Ad));
+            return ServisSonucu<int>.Hata($"Birden fazla evcil hayvanınız eşleşti ({adlar}). Lütfen tam adı belirtiniz.");
+        }
+
+        return ServisSonucu<int>.BulunamadiHatasi($"'{hayvanAdi.Trim()}' adında kayıtlı bir evcil hayvanınız bulunamadı.");
+    }
+
+    public async Task<ServisSonucu<HayvanAsiGecmisiYanitDto>> AdaGoreAsiTakvimiGetirAsync(string hayvanAdi, string userId)
+    {
+        var hayvanSonucu = await SahibinHayvanIdisiniAdaGoreBulAsync(hayvanAdi, userId);
+        if (!hayvanSonucu.Basarili)
+        {
+            return new ServisSonucu<HayvanAsiGecmisiYanitDto>(
+                false,
+                null,
+                hayvanSonucu.Mesaj,
+                Bulunamadi: hayvanSonucu.Bulunamadi,
+                Yetkisiz: hayvanSonucu.Yetkisiz);
+        }
+
+        return await ApiAsiGecmisiGetirAsync(hayvanSonucu.Veri, userId, adminMi: false);
     }
 
     private async Task<List<SahipSecimViewModel>> SahipSecenekleriniGetirAsync(string? zorunluSahipId)

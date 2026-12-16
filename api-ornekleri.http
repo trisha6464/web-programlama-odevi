@@ -81,3 +81,32 @@ Accept: application/json
 ### Hatalı Tarih Aralığı İle Ciro Raporu (400 Bad Request)
 GET {{baseUrl}}/api/raporlar/hizmet-ciro?baslangic=2026-12-31&bitis=2026-01-01
 Accept: application/json
+
+### 12. MCP Sunucusu - Araç Listesi (Profilim sayfasından üretilen Bearer anahtarı ile)
+POST {{baseUrl}}/mcp
+Authorization: Bearer vk_ornek_anahtar
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {}
+}
+
+### 13. MCP Sunucusu - Randevularım Aracını Çağır
+POST {{baseUrl}}/mcp
+Authorization: Bearer vk_ornek_anahtar
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "randevularim",
+    "arguments": {}
+  }
+}

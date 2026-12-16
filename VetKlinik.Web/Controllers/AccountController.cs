@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Web.Models.ViewModels;
@@ -108,5 +109,68 @@ public class AccountController : Controller
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Profil()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var model = await _hesapService.ProfilGetirAsync(userId);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> McpAnahtariUret()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var sonuc = await _hesapService.McpAnahtariUretAsync(userId);
+        if (sonuc.Bulunamadi)
+        {
+            return NotFound();
+        }
+
+        if (sonuc.Basarili && !string.IsNullOrWhiteSpace(sonuc.Veri))
+        {
+            TempData["YeniMcpAnahtari"] = sonuc.Veri;
+            TempData["Basari"] = sonuc.Mesaj;
+        }
+        else
+        {
+            TempData["Hata"] = sonuc.Mesaj ?? "MCP erişim anahtarı oluşturulamadı.";
+        }
+
+        return RedirectToAction(nameof(Profil));
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> McpAnahtariIptalEt()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var sonuc = await _hesapService.McpAnahtariniIptalEtAsync(userId);
+        if (sonuc.Bulunamadi)
+        {
+            return NotFound();
+        }
+
+        if (sonuc.Basarili)
+        {
+            TempData["Basari"] = sonuc.Mesaj;
+        }
+        else
+        {
+            TempData["Hata"] = sonuc.Mesaj ?? "MCP erişim anahtarı iptal edilemedi.";
+        }
+
+        return RedirectToAction(nameof(Profil));
     }
 }
