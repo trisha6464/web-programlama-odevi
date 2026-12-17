@@ -1,0 +1,93 @@
+@model List<RandevuListeItemViewModel>
+@{
+    ViewData["Title"] = "Randevularım";
+    RandevuDurum? seciliDurum = ViewBag.SeciliDurum as RandevuDurum?;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="h4 mb-0 fw-bold text-success">Veteriner Randevu Paneli</h2>
+        <small class="text-muted">Size atanmış randevu taleplerini onaylayabilir, reddedebilir ve muayene notu girebilirsiniz.</small>
+    </div>
+    <a asp-controller="Hasta" asp-action="Index" class="btn btn-outline-success">Hastalarım &amp; Aşılar</a>
+</div>
+
+<ul class="nav nav-pills flex-wrap gap-1 mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(seciliDurum is null ? "active bg-success" : "text-dark")" asp-action="Index">Tümü</a>
+    </li>
+    @foreach (var durum in Enum.GetValues<RandevuDurum>())
+    {
+        <li class="nav-item">
+            <a class="nav-link @(seciliDurum == durum ? "active bg-success" : "text-dark")" asp-action="Index" asp-route-durum="@durum">
+                @RandevuDurumYardimcisi.Metin(durum)
+            </a>
+        </li>
+    }
+</ul>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hasta</th>
+                    <th>Sahip</th>
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Seçilen kriterde randevu bulunmamaktadır.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.BaslangicZamani.ToString("dd.MM.yyyy")</div>
+                                <small class="text-muted">@item.BaslangicZamani.ToString("HH:mm") - @item.BitisZamani.ToString("HH:mm") (@item.SureDakika dk)</small>
+                            </td>
+                            <td>
+                                <a asp-controller="Hasta" asp-action="Details" asp-route-id="@item.EvcilHayvanId" class="fw-semibold text-decoration-none">
+                                    @item.EvcilHayvanAd
+                                </a>
+                                <div class="small text-muted">@item.EvcilHayvanTur</div>
+                            </td>
+                            <td>
+                                <div>@item.SahipAdSoyad</div>
+                                @if (!string.IsNullOrWhiteSpace(item.SahipTelefon))
+                                {
+                                    <small class="text-muted">@item.SahipTelefon</small>
+                                }
+                            </td>
+                            <td>@item.HizmetAd</td>
+                            <td>
+                                <span class="badge @RandevuDurumYardimcisi.BadgeSinifi(item.Durum)">
+                                    @RandevuDurumYardimcisi.Metin(item.Durum)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (item.Durum == RandevuDurum.Bekliyor)
+                                {
+                                    <form asp-action="Onayla" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                }
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Detay / İşlem</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

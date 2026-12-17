@@ -11,22 +11,6 @@
     <a asp-action="Create" class="btn btn-success">+ Yeni Evcil Hayvan Ekle</a>
 </div>
 
-@if (TempData["Basari"] is string basariMesaji)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @basariMesaji
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-    </div>
-}
-
-@if (TempData["Hata"] is string hataMesaji)
-{
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        @hataMesaji
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-    </div>
-}
-
 @if (Model.Count == 0)
 {
     <div class="card border-0 shadow-sm">

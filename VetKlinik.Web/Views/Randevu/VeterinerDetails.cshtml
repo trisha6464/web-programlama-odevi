@@ -1,0 +1,149 @@
+@model RandevuDetayViewModel
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-action="Index">Randevularım</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Randevu #@Model.Id</li>
+            </ol>
+        </nav>
+        <h2 class="h4 mb-0 fw-bold text-success">Randevu Detayı ve Muayene İşlemleri</h2>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Hasta" asp-action="Details" asp-route-id="@Model.EvcilHayvanId" class="btn btn-outline-success btn-sm">
+            Hasta Aşı Kayıtları
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @Model.BitisZamani.ToString("HH:mm")</span>
+        <span class="badge @RandevuDurumYardimcisi.BadgeSinifi(Model.Durum)">
+            @RandevuDurumYardimcisi.Metin(Model.Durum)
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="text-muted small">Evcil Hayvan</div>
+                <div class="fw-semibold">
+                    @Model.EvcilHayvanAd (@Model.EvcilHayvanTur@(!string.IsNullOrWhiteSpace(Model.EvcilHayvanIrk) ? $" · {Model.EvcilHayvanIrk}" : ""))
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Hasta Sahibi</div>
+                <div class="fw-semibold">
+                    @Model.SahipAdSoyad
+                    @if (!string.IsNullOrWhiteSpace(Model.SahipTelefon))
+                    {
+                        <span class="text-muted fw-normal">· @Model.SahipTelefon</span>
+                    }
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Hizmet</div>
+                <div class="fw-semibold">@Model.HizmetAd (@Model.SureDakika dk)</div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Ücret</div>
+                <div class="fw-semibold">@Model.Ucret.ToString("N2") ₺</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.RedNedeni))
+        {
+            <div class="alert alert-danger mt-4 mb-0">
+                <strong>Red Nedeni:</strong> @Model.RedNedeni
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu))
+        {
+            <div class="alert alert-success mt-4 mb-0">
+                <strong>Muayene Notu:</strong>
+                <div class="mt-1">@Model.MuayeneNotu</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    @if (Model.Durum == RandevuDurum.Bekliyor)
+    {
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-success text-white fw-semibold">Randevuyu Onayla</div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <p class="text-muted mb-3">Bu randevu talebini onayladığınızda randevu durumu <strong>Onaylandı</strong> olarak güncellenir.</p>
+                    <form asp-action="Onayla" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success w-100">Randevuyu Onayla</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.Durum == RandevuDurum.Onaylandi)
+    {
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-success text-white fw-semibold">Muayene Notu Gir ve Tamamla</div>
+                <div class="card-body">
+                    @{
+                        var muayeneModel = new RandevuMuayeneNotuViewModel { RandevuId = Model.Id };
+                    }
+                    <form asp-action="MuayeneNotuEkle" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="RandevuId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="MuayeneNotu" class="form-label">Muayene Notu</label>
+                            <textarea name="MuayeneNotu" id="MuayeneNotu" class="form-control" rows="4"
+                                      data-val="true"
+                                      data-val-required="Muayene notu zorunludur."
+                                      data-val-length="Muayene notu en fazla 2000 karakter olabilir."
+                                      data-val-length-max="2000"></textarea>
+                            <span class="text-danger small field-validation-valid" data-valmsg-for="MuayeneNotu" data-valmsg-replace="true"></span>
+                        </div>
+                        <button type="submit" class="btn btn-success">Kaydet ve Tamamla</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.Durum is RandevuDurum.Bekliyor or RandevuDurum.Onaylandi)
+    {
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-danger text-white fw-semibold">Randevuyu Reddet</div>
+                <div class="card-body">
+                    <form asp-action="Reddet" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="RandevuId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="RedNedeni" class="form-label">Red Nedeni</label>
+                            <textarea name="RedNedeni" id="RedNedeni" class="form-control" rows="3"
+                                      data-val="true"
+                                      data-val-required="Red nedeni zorunludur."
+                                      data-val-length="Red nedeni en fazla 500 karakter olabilir."
+                                      data-val-length-max="500"></textarea>
+                            <span class="text-danger small field-validation-valid" data-valmsg-for="RedNedeni" data-valmsg-replace="true"></span>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger w-100">Randevuyu Reddet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

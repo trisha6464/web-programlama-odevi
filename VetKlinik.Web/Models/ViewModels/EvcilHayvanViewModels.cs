@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
+using VetKlinik.Web.Models.Validation;
 
 namespace VetKlinik.Web.Models.ViewModels;
 
@@ -44,6 +45,7 @@ public class EvcilHayvanFormViewModel
     public string? Irk { get; set; }
 
     [DataType(DataType.Date)]
+    [BugunVeyaGecmisTarih(ErrorMessage = "Doğum tarihi bugünden ileri bir tarih olamaz.")]
     [Display(Name = "Doğum Tarihi")]
     public DateTime? DogumTarihi { get; set; }
 
@@ -101,10 +103,12 @@ public class AsiKaydiFormViewModel
 
     [Required(ErrorMessage = "Yapıldığı tarih zorunludur.")]
     [DataType(DataType.Date)]
+    [BugunVeyaGecmisTarih(ErrorMessage = "Aşının yapıldığı tarih bugünden ileri bir tarih olamaz.")]
     [Display(Name = "Yapıldığı Tarih")]
     public DateTime YapildigiTarih { get; set; } = DateTime.Today;
 
     [DataType(DataType.Date)]
+    [SonrakiTarih(nameof(YapildigiTarih), ErrorMessage = "Sonraki doz tarihi, yapıldığı tarihten sonra olmalıdır.")]
     [Display(Name = "Sonraki Doz Tarihi")]
     public DateTime? SonrakiDozTarihi { get; set; }
 }

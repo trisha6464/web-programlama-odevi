@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
+using VetKlinik.Web.Models.Validation;
 
 namespace VetKlinik.Web.Models.ViewModels.Admin;
 
@@ -49,6 +50,7 @@ public class AdminEvcilHayvanFormViewModel
     public string? Irk { get; set; }
 
     [DataType(DataType.Date)]
+    [BugunVeyaGecmisTarih(ErrorMessage = "Doğum tarihi bugünden ileri bir tarih olamaz.")]
     [Display(Name = "Doğum Tarihi")]
     public DateTime? DogumTarihi { get; set; }
 

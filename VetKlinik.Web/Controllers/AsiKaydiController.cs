@@ -90,7 +90,7 @@ public class AsiKaydiController : Controller
         }
 
         TempData["Basari"] = sonuc.Mesaj;
-        return RedirectToAction("Details", "EvcilHayvan", new { id = model.EvcilHayvanId });
+        return RedirectToAction("Details", "EvcilHayvan", new { id = sonuc.Veri });
     }
 
     [HttpPost]

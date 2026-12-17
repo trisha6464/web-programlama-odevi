@@ -22,7 +22,7 @@ Bu proje, ASP.NET Core MVC (.NET 10) kullanılarak geliştirilen bir **Veteriner
 
 ## Proje Durumu
 
-### Tamamlanan Aşamalar (Commit 1–8)
+### Tamamlanan Aşamalar (Commit 1–9)
 - **Commit 1:** Proje iskeleti, klasör yapısı, Bootstrap 5 layout, `AGENTS.md` ve `README.md` başlığı.
 - **Commit 2:** EF Core veri modeli (SQLite, Code First): `Klinik`, `KlinikCalismaSaati`, `Hizmet`, `Uzmanlik`, `Veteriner`, `VeterinerUzmanlik`, `VeterinerHizmet`, `MusaitlikSaati`, `EvcilHayvan`, `AsiKaydi`, `Randevu` (`RandevuDurum` enum), `ApplicationUser`; seed ve otomatik migration.
 - **Commit 3:** ASP.NET Core Identity entegrasyonu (`Admin`, `Veteriner`, `Uye` rolleri), `Register`/`Login`/`Logout`/`AccessDenied`, Admin seed hesabı ve rol bazlı navbar.
@@ -31,7 +31,7 @@ Bu proje, ASP.NET Core MVC (.NET 10) kullanılarak geliştirilen bir **Veteriner
 - **Commit 6:** Randevu sistemi (`RandevuService` / `IRandevuService`): geçmiş tarih engeli, klinik çalışma saati, veteriner hizmet/müsaitlik aralığı ve hizmet süresine göre çakışma kontrolü (`yeni.baslangic < mevcut.bitis && yeni.bitis > mevcut.baslangic`); üye jQuery AJAX destekli randevu alma ve iptal; veteriner randevu onay/ret, muayene notu ile tamamlama ve randevulu hastaların aşı kayıtlarını görüntüleme/ekleme (`HastaController`); Admin tüm randevular için filtreleme, onay/ret, düzenleme ve silme.
 - **Commit 7:** REST API controller'ları (`Controllers/Api`), `Dtos/` altında DTO projeksiyonları (`Select` / `GroupBy`), `RaporService` ile hizmet bazlı ciro raporu, `200`/`201`/`400`/`401`/`403`/`404`/`409` durum kodları, OpenAPI + Scalar (`/scalar/v1`), Admin `Raporlar` ekranı (`fetch`) ve `api-ornekleri.http`.
 - **Commit 8:** MCP sunucusu (`ModelContextProtocol.AspNetCore`, stateless HTTP transport `/mcp`), `Mcp/VetMcpTools` (`uygun_saatler`, `asi_takvimi`, `randevu_olustur`, `randevularim`), profil sayfasında tek seferlik MCP erişim anahtarı üretimi (SHA-256 hash `ApplicationUser.McpAnahtarHash` alanında saklanır) ve `McpBearerAuthenticationHandler` ile `Authorization: Bearer` doğrulaması.
+- **Commit 9:** Doğrulama (istemci/sunucu özel tarih öznitelikleri, `tr-TR` kültürü ve `TrOndalikModelBinder` + jQuery validation virgül/nokta uyumu), AntiForgery/yetki/sahiplik güvenlik denetimi, özel `404`/`403`/genel hata sayfaları, merkezi `TempData` bildirimleri (`_BildirimMesajlari`), genel `Hizmetler` sayfası, mobil uyumlu Bootstrap cila ve demo veri tohumlama (3 üye, 5 hayvan, aşı kayıtları, 6 geçmiş tamamlanmış + 2 yaklaşan randevu).
 
 ### Sıradaki İşler
-- **Commit 9:** Doğrulama (validation), güvenlik kontrolleri ve arayüz/kod cilası.
 - **Commit 10:** `README.md` dokümantasyonunun tamamlanması.

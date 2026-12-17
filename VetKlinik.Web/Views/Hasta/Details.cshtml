@@ -1,0 +1,121 @@
+@model EvcilHayvanDetayViewModel
+@{
+    ViewData["Title"] = $"{Model.Ad} - Hasta Aşıları";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-action="Index">Hastalarım</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.Ad</li>
+            </ol>
+        </nav>
+        <h2 class="h4 mb-0 fw-bold text-success">@Model.Ad - Hasta Detayı ve Aşılar</h2>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Hastalara Dön</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-4 col-lg-3">
+                @if (!string.IsNullOrWhiteSpace(Model.FotoYolu))
+                {
+                    <img src="@Model.FotoYolu" alt="@Model.Ad" class="img-fluid rounded border w-100 object-fit-cover" style="max-height: 220px;" />
+                }
+                else
+                {
+                    <div class="bg-light rounded border d-flex align-items-center justify-content-center text-muted" style="height: 180px;">
+                        <span>Fotoğraf Yok</span>
+                    </div>
+                }
+            </div>
+            <div class="col-md-8 col-lg-9">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Sahip</div>
+                        <div class="fw-semibold">@Model.SahipAdSoyad</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Tür / Irk</div>
+                        <div class="fw-semibold">@Model.Tur@(string.IsNullOrWhiteSpace(Model.Irk) ? "" : $" · {Model.Irk}")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Doğum Tarihi</div>
+                        <div class="fw-semibold">@(Model.DogumTarihi.HasValue ? Model.DogumTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Kilo</div>
+                        <div class="fw-semibold">@(Model.Kilo.HasValue ? $"{Model.Kilo.Value:N2} kg" : "Belirtilmedi")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h5 mb-0 fw-semibold">Aşı Kayıtları</h3>
+    <a asp-action="AsiEkle" asp-route-evcilHayvanId="@Model.Id" class="btn btn-success btn-sm">
+        + Yeni Aşı Kaydı Ekle
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz Tarihi</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Asilar.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Henüz aşı kaydı bulunmamaktadır.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var asi in Model.Asilar)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@asi.AsiAdi</td>
+                            <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td>@(asi.SonrakiDozTarihi.HasValue ? asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                            <td>
+                                @switch (asi.Durum)
+                                {
+                                    case AsiDozDurumu.Gecmis:
+                                        <span class="badge bg-danger">Süresi Geçmiş (@Math.Abs(asi.KalanGun ?? 0) gün)</span>
+                                        break;
+                                    case AsiDozDurumu.Yaklasan:
+                                        if (asi.KalanGun == 0)
+                                        {
+                                            <span class="badge bg-warning text-dark">Bugün</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Yaklaşıyor (@asi.KalanGun gün)</span>
+                                        }
+                                        break;
+                                    case AsiDozDurumu.Guncel:
+                                        <span class="badge bg-success">Planlandı</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">Sonraki Doz Yok</span>
+                                        break;
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

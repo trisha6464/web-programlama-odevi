@@ -1,9 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Mcp;
+using VetKlinik.Web.Models.Binding;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Services;
 
@@ -75,7 +78,10 @@ builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IRaporService, RaporService>();
 
 builder.Services.AddOpenApi();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.ModelBinderProviders.Insert(0, new TrOndalikModelBinderProvider());
+});
 builder.Services
     .AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
@@ -85,13 +91,46 @@ var app = builder.Build();
 
 await DbSeeder.MigrateAndSeedAsync(app.Services);
 
+var trCulture = new CultureInfo("tr-TR");
+var localizationOptions = new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(trCulture),
+    SupportedCultures = new[] { trCulture },
+    SupportedUICultures = new[] { trCulture }
+};
+app.UseRequestLocalization(localizationOptions);
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/mcp"))
+            {
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { mesaj = "Sunucu tarafında beklenmeyen bir hata oluştu." });
+                return;
+            }
+
+            context.Response.Redirect("/Home/Error");
+        });
+    });
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api")
+        && !context.Request.Path.StartsWithSegments("/mcp")
+        && !context.Request.Path.StartsWithSegments("/openapi")
+        && !context.Request.Path.StartsWithSegments("/scalar"),
+    branch =>
+    {
+        branch.UseStatusCodePagesWithReExecute("/Home/HataKodu", "?kod={0}");
+    });
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

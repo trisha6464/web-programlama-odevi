@@ -88,7 +88,7 @@ public class AsiKaydiController : Controller
         }
 
         TempData["Basari"] = sonuc.Mesaj;
-        return RedirectToAction("Details", "EvcilHayvan", new { area = "Admin", id = model.EvcilHayvanId });
+        return RedirectToAction("Details", "EvcilHayvan", new { area = "Admin", id = sonuc.Veri });
     }
 
     [HttpPost]

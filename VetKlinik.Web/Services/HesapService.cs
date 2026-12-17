@@ -160,7 +160,7 @@ public class HesapService : IHesapService
         var user = await _userManager.Users
             .FirstOrDefaultAsync(u => u.McpAnahtarHash == hash);
 
-        if (user is null)
+        if (user is null || await _userManager.IsLockedOutAsync(user))
         {
             return null;
         }

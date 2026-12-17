@@ -10,13 +10,13 @@ public interface IAsiKaydiService
     Task<AsiKaydiFormViewModel?> YeniFormHazirlaAsync(int evcilHayvanId, string userId);
     Task<AsiKaydiFormViewModel?> FormIcinGetirAsync(int id, string userId);
     Task<ServisSonucu> OlusturAsync(AsiKaydiFormViewModel model, string userId);
-    Task<ServisSonucu> GuncelleAsync(AsiKaydiFormViewModel model, string userId);
+    Task<ServisSonucu<int>> GuncelleAsync(AsiKaydiFormViewModel model, string userId);
     Task<ServisSonucu<int>> SilAsync(int id, string userId);
 
     Task<AsiKaydiFormViewModel?> AdminYeniFormHazirlaAsync(int evcilHayvanId);
     Task<AsiKaydiFormViewModel?> AdminFormIcinGetirAsync(int id);
     Task<ServisSonucu> AdminOlusturAsync(AsiKaydiFormViewModel model);
-    Task<ServisSonucu> AdminGuncelleAsync(AsiKaydiFormViewModel model);
+    Task<ServisSonucu<int>> AdminGuncelleAsync(AsiKaydiFormViewModel model);
     Task<ServisSonucu<int>> AdminSilAsync(int id);
 }
 
@@ -74,11 +74,11 @@ public class AsiKaydiService : IAsiKaydiService
         return await AsiOlusturInternalAsync(hayvan.Id, model);
     }
 
-    public async Task<ServisSonucu> GuncelleAsync(AsiKaydiFormViewModel model, string userId)
+    public async Task<ServisSonucu<int>> GuncelleAsync(AsiKaydiFormViewModel model, string userId)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
-            return ServisSonucu.BulunamadiHatasi("Aşı kaydı bulunamadı.");
+            return ServisSonucu<int>.BulunamadiHatasi("Aşı kaydı bulunamadı.");
         }
 
         var asi = await _context.AsiKayitlari
@@ -87,7 +87,7 @@ public class AsiKaydiService : IAsiKaydiService
 
         if (asi is null)
         {
-            return ServisSonucu.BulunamadiHatasi("Aşı kaydı bulunamadı.");
+            return ServisSonucu<int>.BulunamadiHatasi("Aşı kaydı bulunamadı.");
         }
 
         return await AsiGuncelleInternalAsync(asi, model);
@@ -138,12 +138,12 @@ public class AsiKaydiService : IAsiKaydiService
         return await AsiOlusturInternalAsync(hayvan.Id, model);
     }
 
-    public async Task<ServisSonucu> AdminGuncelleAsync(AsiKaydiFormViewModel model)
+    public async Task<ServisSonucu<int>> AdminGuncelleAsync(AsiKaydiFormViewModel model)
     {
         var asi = await _context.AsiKayitlari.FindAsync(model.Id);
         if (asi is null)
         {
-            return ServisSonucu.BulunamadiHatasi("Aşı kaydı bulunamadı.");
+            return ServisSonucu<int>.BulunamadiHatasi("Aşı kaydı bulunamadı.");
         }
 
         return await AsiGuncelleInternalAsync(asi, model);
@@ -243,12 +243,12 @@ public class AsiKaydiService : IAsiKaydiService
         return ServisSonucu.Basari("Aşı kaydı eklendi.");
     }
 
-    private async Task<ServisSonucu> AsiGuncelleInternalAsync(AsiKaydi asi, AsiKaydiFormViewModel model)
+    private async Task<ServisSonucu<int>> AsiGuncelleInternalAsync(AsiKaydi asi, AsiKaydiFormViewModel model)
     {
         var tarihHatasi = AsiTarihleriDogrula(model.YapildigiTarih, model.SonrakiDozTarihi);
         if (tarihHatasi is not null)
         {
-            return ServisSonucu.Hata(tarihHatasi);
+            return ServisSonucu<int>.Hata(tarihHatasi);
         }
 
         asi.AsiAdi = model.AsiAdi.Trim();
@@ -256,7 +256,7 @@ public class AsiKaydiService : IAsiKaydiService
         asi.SonrakiDozTarihi = model.SonrakiDozTarihi?.Date;
 
         await _context.SaveChangesAsync();
-        return ServisSonucu.Basari("Aşı kaydı güncellendi.");
+        return ServisSonucu<int>.Basari(asi.EvcilHayvanId, "Aşı kaydı güncellendi.");
     }
 
     private async Task<ServisSonucu<int>> AsiSilInternalAsync(AsiKaydi asi)
@@ -274,9 +274,9 @@ public class AsiKaydiService : IAsiKaydiService
             return "Aşının yapıldığı tarih bugünden ileri bir tarih olamaz.";
         }
 
-        if (sonrakiDozTarihi.HasValue && sonrakiDozTarihi.Value.Date < yapildigiTarih.Date)
+        if (sonrakiDozTarihi.HasValue && sonrakiDozTarihi.Value.Date <= yapildigiTarih.Date)
         {
-            return "Sonraki doz tarihi, yapıldığı tarihten önce olamaz.";
+            return "Sonraki doz tarihi, yapıldığı tarihten sonra olmalıdır.";
         }
 
         return null;

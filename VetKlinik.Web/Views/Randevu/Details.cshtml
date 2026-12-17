@@ -1,0 +1,75 @@
+@model RandevuDetayViewModel
+@{
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-action="Index">Randevularım</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Randevu #@Model.Id</li>
+            </ol>
+        </nav>
+        <h2 class="h4 mb-0 fw-bold text-success">Randevu Detayı</h2>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Durum is RandevuDurum.Bekliyor or RandevuDurum.Onaylandi)
+        {
+            <form asp-action="IptalEt" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger btn-sm">Randevuyu İptal Et</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @Model.BitisZamani.ToString("HH:mm")</span>
+        <span class="badge @RandevuDurumYardimcisi.BadgeSinifi(Model.Durum)">
+            @RandevuDurumYardimcisi.Metin(Model.Durum)
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="text-muted small">Evcil Hayvan</div>
+                <div class="fw-semibold">
+                    <a asp-controller="EvcilHayvan" asp-action="Details" asp-route-id="@Model.EvcilHayvanId" class="text-decoration-none">
+                        @Model.EvcilHayvanAd
+                    </a>
+                    (@Model.EvcilHayvanTur@(!string.IsNullOrWhiteSpace(Model.EvcilHayvanIrk) ? $" · {Model.EvcilHayvanIrk}" : ""))
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Veteriner Hekim</div>
+                <div class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.VeterinerUnvan) ? Model.VeterinerAdSoyad : $"{Model.VeterinerUnvan} {Model.VeterinerAdSoyad}")</div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Hizmet</div>
+                <div class="fw-semibold">@Model.HizmetAd (@Model.SureDakika dk)</div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Ücret</div>
+                <div class="fw-semibold">@Model.Ucret.ToString("N2") ₺</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.RedNedeni))
+        {
+            <div class="alert alert-danger mt-4 mb-0">
+                <strong>Red Nedeni:</strong> @Model.RedNedeni
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu))
+        {
+            <div class="alert alert-success mt-4 mb-0">
+                <strong>Muayene Notu:</strong>
+                <div class="mt-1">@Model.MuayeneNotu</div>
+            </div>
+        }
+    </div>
+</div>

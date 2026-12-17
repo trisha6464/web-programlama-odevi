@@ -1,2 +1,74 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    (function ($) {
+        if (!$.validator) return;
+
+        function sayiCoz(val) {
+            if (typeof val !== "string") return val;
+            var s = $.trim(val);
+            if (!s) return NaN;
+            var virgul = s.lastIndexOf(",");
+            var nokta = s.lastIndexOf(".");
+            if (virgul >= 0 && nokta >= 0) {
+                s = virgul > nokta
+                    ? s.replace(/\./g, "").replace(",", ".")
+                    : s.replace(/,/g, "");
+            } else if (virgul >= 0) {
+                s = s.replace(",", ".");
+            }
+            return Number(s);
+        }
+
+        $.validator.methods.number = function (value, element) {
+            if (this.optional(element)) return true;
+            var s = $.trim(value);
+            return /^-?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(s)
+                || /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(s)
+                || /^-?\d+([.,]\d+)?$/.test(s);
+        };
+
+        $.validator.methods.range = function (value, element, param) {
+            if (this.optional(element)) return true;
+            var num = sayiCoz(value);
+            return !isNaN(num) && num >= param[0] && num <= param[1];
+        };
+
+        $.validator.methods.min = function (value, element, param) {
+            if (this.optional(element)) return true;
+            var num = sayiCoz(value);
+            return !isNaN(num) && num >= param;
+        };
+
+        $.validator.methods.max = function (value, element, param) {
+            if (this.optional(element)) return true;
+            var num = sayiCoz(value);
+            return !isNaN(num) && num <= param;
+        };
+
+        $.validator.addMethod("gecmistarih", function (value, element, bugun) {
+            if (this.optional(element) || !value) return true;
+            return value <= bugun;
+        });
+
+        $.validator.unobtrusive.adapters.addSingleVal("gecmistarih", "bugun");
+
+        $.validator.addMethod("gelecektarih", function (value, element, bugun) {
+            if (this.optional(element) || !value) return true;
+            return value >= bugun;
+        });
+
+        $.validator.unobtrusive.adapters.addSingleVal("gelecektarih", "bugun");
+
+        $.validator.addMethod("sonrakitarih", function (value, element, baslangicAdi) {
+            if (this.optional(element) || !value) return true;
+            var $form = $(element).closest("form");
+            var $baslangic = $form.find("[name='" + baslangicAdi + "']");
+            var baslangicDeger = $baslangic.val();
+            if (!baslangicDeger) return true;
+            return value > baslangicDeger;
+        });
+
+        $.validator.unobtrusive.adapters.addSingleVal("sonrakitarih", "baslangic");
+    })(jQuery);
+</script>

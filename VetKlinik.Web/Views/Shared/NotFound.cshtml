@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Sayfa Bulunamadı (404)";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-success text-white py-3">
+                <h1 class="h4 mb-0 fw-semibold">404 - Sayfa veya Kayıt Bulunamadı</h1>
+            </div>
+            <div class="card-body p-4 text-center">
+                <div class="display-4 fw-bold text-success mb-2">404</div>
+                <p class="lead mb-2">Aradığınız sayfa veya kayıt bulunamadı.</p>
+                <p class="text-muted mb-4">
+                    Bağlantı adresi hatalı olabilir, kayıt silinmiş olabilir ya da bu kayda erişim izniniz bulunmuyor olabilir.
+                </p>
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-success px-4">Ana Sayfaya Dön</a>
+                    <a href="javascript:history.back()" class="btn btn-outline-secondary">Geri Git</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

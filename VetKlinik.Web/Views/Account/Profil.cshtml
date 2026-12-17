@@ -8,22 +8,6 @@
     <div class="col-md-9 col-lg-7">
         <h2 class="h4 fw-bold text-success mb-4">Kullanıcı Profili ve MCP Erişimi</h2>
 
-        @if (TempData["Basari"] is string basariMesaji)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @basariMesaji
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-            </div>
-        }
-
-        @if (TempData["Hata"] is string hataMesaji)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @hataMesaji
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-            </div>
-        }
-
         @if (!string.IsNullOrWhiteSpace(yeniAnahtar))
         {
             <div class="alert alert-warning border-warning shadow-sm mb-4" role="alert">
