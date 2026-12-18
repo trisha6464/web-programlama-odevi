@@ -375,8 +375,6 @@ Accept: application/json, text/event-stream
 
 ## Ekran Görüntüleri
 
-> Ekran görüntülerini `docs/screenshots/` klasörü altına ekleyip aşağıdaki bağlantılarla birlikte yayınlayabilirsiniz.
-
 ### Ana Sayfa
 ![Ana Sayfa](docs/screenshots/ana-sayfa.png)
 
