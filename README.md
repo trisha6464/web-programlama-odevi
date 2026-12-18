@@ -377,7 +377,7 @@ Accept: application/json, text/event-stream
 
 > Ekran görüntülerini `docs/screenshots/` klasörü altına ekleyip aşağıdaki bağlantılarla birlikte yayınlayabilirsiniz.
 
-- **Ana Sayfa ve Hizmetler:** `docs/screenshots/ana-sayfa.png`
+- **Ana Sayfa ve Hizmetler:** `blob/main/docs/screenshots/ana-sayfa.png`
 - **Üye Evcil Hayvan Detayı ve Aşı Rozetleri:** `docs/screenshots/hayvan-asi-detay.png`
 - **Üye jQuery AJAX Randevu Alma Ekranı:** `docs/screenshots/randevu-al.png`
 - **Veteriner Randevu Onay ve Muayene Notu Ekranı:** `docs/screenshots/veteriner-randevu.png`
