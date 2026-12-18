@@ -377,11 +377,29 @@ Accept: application/json, text/event-stream
 
 > Ekran görüntülerini `docs/screenshots/` klasörü altına ekleyip aşağıdaki bağlantılarla birlikte yayınlayabilirsiniz.
 
-- **Ana Sayfa ve Hizmetler:** `blob/main/docs/screenshots/ana-sayfa.png`
-- **Üye Evcil Hayvan Detayı ve Aşı Rozetleri:** `docs/screenshots/hayvan-asi-detay.png`
-- **Üye jQuery AJAX Randevu Alma Ekranı:** `docs/screenshots/randevu-al.png`
-- **Veteriner Randevu Onay ve Muayene Notu Ekranı:** `docs/screenshots/veteriner-randevu.png`
-- **Admin Paneli ve Hizmet Ciro Raporu (`fetch`):** `docs/screenshots/admin-raporlar.png`
-- **Scalar API Dokümantasyonu (`/scalar/v1`):** `docs/screenshots/scalar-api.png`
-- **Profil Sayfası (MCP Erişim Anahtarı Üretimi):** `docs/screenshots/mcp-anahtar.png`
-- **MCP Inspector (`tools/list` ve `randevu_olustur` Çağrısı):** `docs/screenshots/mcp-inspector.png`
+### Ana Sayfa
+![Ana Sayfa](docs/screenshots/ana-sayfa.png)
+
+### Hizmetlerimiz
+![Hizmetlerimiz](docs/screenshots/hizmetlerimiz.png)
+
+### Üye Evcil Hayvan Detayı ve Aşı Rozetleri
+![Üye Evcil Hayvan Detayı ve Aşı Rozetleri](docs/screenshots/hayvan-asi-detay.png)
+
+### Üye jQuery AJAX Randevu Alma Ekranı
+![Üye jQuery AJAX Randevu Alma Ekranı](docs/screenshots/randevu-al.png)
+
+### Veteriner Randevu Onay ve Muayene Notu Ekranı
+![Veteriner Randevu Onay ve Muayene Notu Ekranı](docs/screenshots/veteriner-randevu.png)
+
+### Admin Paneli ve Hizmet Ciro Raporu (`fetch`)
+![Admin Paneli ve Hizmet Ciro Raporu](docs/screenshots/admin-raporlar.png)
+
+### Scalar API Dokümantasyonu (`/scalar/v1`)
+![Scalar API Dokümantasyonu](docs/screenshots/scalar-api.png)
+
+### Profil Sayfası (MCP Erişim Anahtarı Üretimi)
+![Profil Sayfası MCP Erişim Anahtarı Üretimi](docs/screenshots/mcp-anahtar.png)
+
+### MCP Inspector (`tools/list` ve `randevu_olustur` Çağrısı)
+![MCP Inspector](docs/screenshots/mcp-inspector.png)
