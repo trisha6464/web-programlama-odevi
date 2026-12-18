@@ -43,7 +43,9 @@
             <div class="card-body">
                 <div class="text-muted small text-uppercase fw-semibold">Bekleyen Randevu</div>
                 <div class="display-6 fw-bold text-warning mt-2">@Model.BekleyenRandevu</div>
-                <span class="badge bg-warning-subtle text-warning-emphasis mt-3">Onay Bekleyen Talepler</span>
+                <a asp-area="Admin" asp-controller="Randevu" asp-action="Index" asp-route-durum="@((int)RandevuDurum.Bekliyor)" class="btn btn-sm btn-outline-warning mt-3">
+                    Bekleyenleri Yönet
+                </a>
             </div>
         </div>
     </div>

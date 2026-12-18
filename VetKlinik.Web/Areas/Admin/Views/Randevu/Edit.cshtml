@@ -1,0 +1,91 @@
+@model AdminRandevuDuzenleViewModel
+@{
+    ViewData["Title"] = $"Randevu Düzenle #{Model.Id}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white fw-semibold">
+                Randevu Düzenle (#@Model.Id)
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" novalidate>
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="SahipAdSoyad" />
+                    <input type="hidden" asp-for="SureDakika" />
+                    <input type="hidden" asp-for="Ucret" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="EvcilHayvanId" class="form-label"></label>
+                        <select asp-for="EvcilHayvanId" class="form-select" asp-items="@(new SelectList(Model.Hayvanlar, "Id", "Ad"))"></select>
+                        <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HizmetId" class="form-label"></label>
+                            <select asp-for="HizmetId" class="form-select">
+                                @foreach (var h in Model.Hizmetler)
+                                {
+                                    <option value="@h.Id">@h.Ad (@h.SureDakika dk · @h.Ucret.ToString("N2") ₺)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="VeterinerId" class="form-label"></label>
+                            <select asp-for="VeterinerId" class="form-select" asp-items="@(new SelectList(Model.Veterinerler, "Id", "GorunenAd"))"></select>
+                            <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Tarih" class="form-label"></label>
+                            <input asp-for="Tarih" class="form-control" type="date" />
+                            <span asp-validation-for="Tarih" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Saat" class="form-label"></label>
+                            <input asp-for="Saat" class="form-control" type="time" />
+                            <span asp-validation-for="Saat" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Durum" class="form-label"></label>
+                            <select asp-for="Durum" class="form-select">
+                                @foreach (var d in Enum.GetValues<RandevuDurum>())
+                                {
+                                    <option value="@((int)d)">@RandevuDurumYardimcisi.Metin(d)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Durum" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RedNedeni" class="form-label"></label>
+                        <textarea asp-for="RedNedeni" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="RedNedeni" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MuayeneNotu" class="form-label"></label>
+                        <textarea asp-for="MuayeneNotu" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="MuayeneNotu" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success px-4">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

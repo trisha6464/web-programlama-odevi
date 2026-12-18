@@ -1,0 +1,197 @@
+@model RandevuOlusturViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white fw-semibold">
+                Yeni Randevu Oluştur
+            </div>
+            <div class="card-body">
+                @if (Model.Hayvanlar.Count == 0)
+                {
+                    <div class="alert alert-warning mb-0">
+                        Randevu alabilmek için önce en az bir evcil hayvan kaydı eklemelisiniz.
+                        <div class="mt-2">
+                            <a asp-controller="EvcilHayvan" asp-action="Create" class="btn btn-sm btn-success">Evcil Hayvan Ekle</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="Create" method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="EvcilHayvanId" class="form-label"></label>
+                            <select asp-for="EvcilHayvanId" class="form-select">
+                                <option value="">-- Evcil Hayvan Seçiniz --</option>
+                                @foreach (var hayvan in Model.Hayvanlar)
+                                {
+                                    <option value="@hayvan.Id">@hayvan.Ad (@hayvan.Tur)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="HizmetId" class="form-label"></label>
+                            <select asp-for="HizmetId" class="form-select" id="HizmetId">
+                                <option value="">-- Hizmet Seçiniz --</option>
+                                @foreach (var hizmet in Model.Hizmetler)
+                                {
+                                    <option value="@hizmet.Id" data-sure="@hizmet.SureDakika" data-ucret="@hizmet.Ucret.ToString("N2")">
+                                        @hizmet.Ad (@hizmet.SureDakika dk · @hizmet.Ucret.ToString("N2") ₺)
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="VeterinerId" class="form-label"></label>
+                                <select asp-for="VeterinerId" class="form-select" id="VeterinerId">
+                                    <option value="">-- Önce Hizmet Seçiniz --</option>
+                                    @foreach (var vet in Model.Veterinerler)
+                                    {
+                                        <option value="@vet.Id">@vet.GorunenAd</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Tarih" class="form-label"></label>
+                                <input asp-for="Tarih" class="form-control" type="date" id="Tarih" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="Tarih" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Saat" class="form-label"></label>
+                            <select asp-for="Saat" class="form-select" id="Saat">
+                                <option value="">-- Uygun Saat Seçiniz --</option>
+                                @foreach (var saat in Model.UygunSaatler)
+                                {
+                                    <option value="@saat.Baslangic">@saat.Etiket</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Saat" class="text-danger small"></span>
+                            <div id="saatBilgiMesaji" class="form-text text-muted mt-1">
+                                Hizmet, veteriner ve tarih seçtiğinizde uygun saatler otomatik listelenir.
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-success px-4">Randevu Talebi Oluştur</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            var $hizmet = $("#HizmetId");
+            var $veteriner = $("#VeterinerId");
+            var $tarih = $("#Tarih");
+            var $saat = $("#Saat");
+            var $bilgi = $("#saatBilgiMesaji");
+
+            function saatSecenekleriniTemizle(mesaj, hataMi) {
+                $saat.empty().append($("<option>", { value: "", text: "-- Uygun Saat Seçiniz --" }));
+                $bilgi.text(mesaj || "")
+                    .toggleClass("text-danger", !!hataMi)
+                    .toggleClass("text-muted", !hataMi);
+            }
+
+            function uygunSaatleriYukle(seciliSaat) {
+                var hizmetId = $hizmet.val();
+                var veterinerId = $veteriner.val();
+                var tarih = $tarih.val();
+
+                if (!hizmetId || !veterinerId || !tarih) {
+                    saatSecenekleriniTemizle("Hizmet, veteriner ve tarih seçtiğinizde uygun saatler otomatik listelenir.", false);
+                    return;
+                }
+
+                saatSecenekleriniTemizle("Uygun saatler yükleniyor...", false);
+
+                $.getJSON("@Url.Action("UygunSaatler", "Randevu")", {
+                    hizmetId: hizmetId,
+                    tarih: tarih,
+                    veterinerId: veterinerId
+                })
+                .done(function (res) {
+                    $saat.empty().append($("<option>", { value: "", text: "-- Uygun Saat Seçiniz --" }));
+                    if (res && res.saatler && res.saatler.length > 0) {
+                        $.each(res.saatler, function (_, item) {
+                            $saat.append($("<option>", {
+                                value: item.baslangic,
+                                text: item.baslangic + " - " + item.bitis
+                            }));
+                        });
+                        if (seciliSaat) {
+                            $saat.val(seciliSaat);
+                        }
+                        $bilgi.text(res.saatler.length + " uygun saat bulundu (Hizmet süresi: " + res.sureDakika + " dk).")
+                            .removeClass("text-danger")
+                            .addClass("text-muted");
+                    } else {
+                        saatSecenekleriniTemizle((res && res.bilgiMesaji) ? res.bilgiMesaji : "Uygun saat bulunamadı.", true);
+                    }
+                })
+                .fail(function () {
+                    saatSecenekleriniTemizle("Uygun saatler yüklenirken bir hata oluştu.", true);
+                });
+            }
+
+            $hizmet.on("change", function () {
+                var hizmetId = $(this).val();
+                $veteriner.empty().append($("<option>", { value: "", text: "-- Veteriner Seçiniz --" }));
+
+                if (!hizmetId) {
+                    saatSecenekleriniTemizle("Önce hizmet seçiniz.", false);
+                    return;
+                }
+
+                $.getJSON("@Url.Action("UygunVeterinerler", "Randevu")", { hizmetId: hizmetId })
+                    .done(function (liste) {
+                        if (!liste || liste.length === 0) {
+                            $veteriner.empty().append($("<option>", { value: "", text: "-- Bu hizmeti veren veteriner yok --" }));
+                            saatSecenekleriniTemizle("Seçilen hizmet için uygun veteriner bulunmamaktadır.", true);
+                            return;
+                        }
+                        $.each(liste, function (_, v) {
+                            $veteriner.append($("<option>", {
+                                value: v.id,
+                                text: v.gorunenAd
+                            }));
+                        });
+                        if (liste.length === 1) {
+                            $veteriner.val(liste[0].id);
+                        }
+                        uygunSaatleriYukle();
+                    })
+                    .fail(function () {
+                        saatSecenekleriniTemizle("Veteriner listesi yüklenemedi.", true);
+                    });
+            });
+
+            $veteriner.on("change", function () {
+                uygunSaatleriYukle();
+            });
+
+            $tarih.on("change", function () {
+                uygunSaatleriYukle();
+            });
+        });
+    </script>
+}

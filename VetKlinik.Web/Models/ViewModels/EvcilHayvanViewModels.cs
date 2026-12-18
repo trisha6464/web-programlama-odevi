@@ -112,3 +112,20 @@ public class AsiKaydiFormViewModel
     [Display(Name = "Sonraki Doz Tarihi")]
     public DateTime? SonrakiDozTarihi { get; set; }
 }
+
+public class VeterinerHastaListeItemViewModel
+{
+    public int Id { get; set; }
+    public string Ad { get; set; } = string.Empty;
+    public string Tur { get; set; } = string.Empty;
+    public string? Irk { get; set; }
+    public DateTime? DogumTarihi { get; set; }
+    public double? Kilo { get; set; }
+    public string? FotoYolu { get; set; }
+    public string SahipAdSoyad { get; set; } = string.Empty;
+    public string? SahipTelefon { get; set; }
+    public int AsiSayisi { get; set; }
+    public int YaklasanAsiSayisi { get; set; }
+    public int GecmisAsiSayisi { get; set; }
+    public int RandevuSayisi { get; set; }
+}

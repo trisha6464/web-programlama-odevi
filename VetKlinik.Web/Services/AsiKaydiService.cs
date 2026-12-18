@@ -18,6 +18,9 @@ public interface IAsiKaydiService
     Task<ServisSonucu> AdminOlusturAsync(AsiKaydiFormViewModel model);
     Task<ServisSonucu<int>> AdminGuncelleAsync(AsiKaydiFormViewModel model);
     Task<ServisSonucu<int>> AdminSilAsync(int id);
+
+    Task<AsiKaydiFormViewModel?> VeterinerYeniFormHazirlaAsync(int evcilHayvanId, string vetUserId);
+    Task<ServisSonucu> VeterinerOlusturAsync(AsiKaydiFormViewModel model, string vetUserId);
 }
 
 public class AsiKaydiService : IAsiKaydiService
@@ -158,6 +161,44 @@ public class AsiKaydiService : IAsiKaydiService
         }
 
         return await AsiSilInternalAsync(asi);
+    }
+
+    public async Task<AsiKaydiFormViewModel?> VeterinerYeniFormHazirlaAsync(int evcilHayvanId, string vetUserId)
+    {
+        if (string.IsNullOrWhiteSpace(vetUserId))
+        {
+            return null;
+        }
+
+        var hayvan = await VeterinerIcinHayvanGetirAsync(evcilHayvanId, vetUserId);
+        return hayvan is null ? null : YeniFormOlustur(hayvan);
+    }
+
+    public async Task<ServisSonucu> VeterinerOlusturAsync(AsiKaydiFormViewModel model, string vetUserId)
+    {
+        if (string.IsNullOrWhiteSpace(vetUserId))
+        {
+            return ServisSonucu.BulunamadiHatasi("Evcil hayvan kaydı bulunamadı.");
+        }
+
+        var hayvan = await VeterinerIcinHayvanGetirAsync(model.EvcilHayvanId, vetUserId);
+        if (hayvan is null)
+        {
+            return ServisSonucu.BulunamadiHatasi("Evcil hayvan kaydı bulunamadı.");
+        }
+
+        return await AsiOlusturInternalAsync(hayvan.Id, model);
+    }
+
+    private Task<EvcilHayvan?> VeterinerIcinHayvanGetirAsync(int evcilHayvanId, string vetUserId)
+    {
+        return _context.EvcilHayvanlar.FirstOrDefaultAsync(e =>
+            e.Id == evcilHayvanId
+            && e.Randevular.Any(r =>
+                r.Veteriner != null
+                && r.Veteriner.ApplicationUserId == vetUserId
+                && r.Durum != RandevuDurum.IptalEdildi
+                && r.Durum != RandevuDurum.Reddedildi));
     }
 
     internal static List<AsiKaydiListeItemViewModel> AsilariHaritala(IEnumerable<AsiKaydi> asilar)
